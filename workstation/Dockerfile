@@ -47,10 +47,14 @@ RUN set -eux; \
 
 COPY workstation-prepare.sh /usr/local/bin/workstation-prepare
 COPY entrypoint.sh /usr/local/bin/workstation-entrypoint
-COPY apply-chef-patch /usr/local/bin/apply-chef-patch
+COPY apply-chef-patch /root/work/apply-chef-patch
+COPY bootstrap-node /root/work/bootstrap-node
 RUN chmod 0755 /usr/local/bin/workstation-prepare \
               /usr/local/bin/workstation-entrypoint \
-              /usr/local/bin/apply-chef-patch
+              /root/work/apply-chef-patch \
+              /root/work/bootstrap-node \
+    && ln -sf /root/work/apply-chef-patch /usr/local/bin/apply-chef-patch \
+    && ln -sf /root/work/bootstrap-node /usr/local/bin/bootstrap-node
 
 # Every exec session starts here.
 WORKDIR /root/work

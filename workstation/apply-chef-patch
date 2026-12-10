@@ -19,12 +19,13 @@ if [ ! -d "$gem_dir" ]; then
     exit 1
 fi
 
-patch_file="$(mktemp)"
-trap 'rm -f "$patch_file"' EXIT
+# Keep the downloaded patch next to the wrapper so it can be inspected.
+patch_file="/root/work/chef-pr-${PR}.patch"
 
 url="https://github.com/chef/chef/pull/${PR}.patch"
 echo "apply-chef-patch: fetching $url"
 curl -fsSL "$url" -o "$patch_file"
+echo "apply-chef-patch: patch saved to $patch_file"
 
 cd "$gem_dir"
 apply=(git apply -p1 --exclude='spec/*')

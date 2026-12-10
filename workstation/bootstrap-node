@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+#
+# Bootstrap the node container from the workstation.
+#
+# Thin wrapper around the reproduction command: node name, root login and the
+# staged SSH key are fixed; extra arguments go to knife bootstrap.
+#
+# Usage:
+#   bootstrap-node [-VV]
+set -euo pipefail
+
+exec knife bootstrap node \
+    --node-name node \
+    -U root \
+    --ssh-identity-file /root/work/.chef/workstation.key \
+    --yes "$@"
