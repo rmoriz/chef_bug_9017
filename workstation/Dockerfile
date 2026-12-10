@@ -3,7 +3,7 @@
 #
 # There is no init system here. The entrypoint starts ssh-agent, stages the
 # credentials the seed wrote and imports the private key, then keeps the
-# container alive for `docker compose exec` and `./shell`.
+# container alive for `docker compose exec`.
 #
 # Everything runs as root: the box is disposable and only talks to the local
 # stack.

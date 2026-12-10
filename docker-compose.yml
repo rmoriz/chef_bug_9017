@@ -83,7 +83,7 @@ services:
       seed:
         condition: service_completed_successfully
     # The entrypoint starts ssh-agent, stages the credentials and then sleeps,
-    # so the box is used with `docker compose exec workstation …` or `./shell`.
+    # so the box is used with `docker compose exec -it workstation bash`.
     # Nothing is published.
     volumes:
       # Read-only hand-over of the credentials the seed wrote.

@@ -1,8 +1,7 @@
 #!/bin/sh
 #
 # Boot the workstation: start ssh-agent, stage the credentials and import the
-# signing key, then sleep so `docker compose exec` and `./shell` have a
-# container to attach to.
+# signing key, then sleep so `docker compose exec` has a container to attach to.
 #
 # The agent uses a fixed socket path (SSH_AUTH_SOCK in the image), so every
 # later exec session reaches the same agent. Nothing here needs an init system:
