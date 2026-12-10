@@ -134,8 +134,8 @@ verifies the setup with `knife node list`.
 
 - **Pinned server.** The image is `0.9`, not `latest`, so a reproduction run
   stays comparable. Override `MW_IMAGE` to test another build or digest.
-- **Workstation install source.** The workstation image installs the pinned
-  Cinc Workstation `26.4.0` through
+- **Cinc install source.** The `seed` and `workstation` images install the
+  pinned Cinc Workstation `26.4.0` through
   [cinc-mirror.github.io/install.sh](https://cinc-mirror.github.io/install.sh)
   (`-P cinc-workstation -c stable -v 26.4.0`). The script resolves the release
   metadata upstream and fetches the package blob from
