@@ -29,6 +29,9 @@ NODE_NAME="${NODE_NAME:-node}"
 SHARED=/shared
 DATA=/mw-data
 NODE_SSH=/node-ssh
+# The organization validator is not used by this stack: bootstrap is
+# validatorless. Keep its key under a name that says so.
+VALIDATOR_KEY="$SHARED/validator.pem-disabled"
 
 # OpenSSH and the Cinc Workstation tools ask for license acceptance.
 export CHEF_LICENSE=accept-no-persist
@@ -69,20 +72,26 @@ chef_server_url "$SERVER"
 ssl_verify_mode :verify_none
 EOF
 
+# Volumes created before the file was renamed still carry validator.pem.
+# Move it instead of failing the stale-volume check below.
+if [ -s "$SHARED/validator.pem" ] && [ ! -s "$VALIDATOR_KEY" ]; then
+    mv "$SHARED/validator.pem" "$VALIDATOR_KEY"
+fi
+
 log "creating organization $ORG"
 if knife org show "$ORG" --config "$SHARED/knife-server.rb" >/dev/null 2>&1; then
     log "organization $ORG already exists"
-    if [ ! -s "$SHARED/validator.pem" ]; then
-        log "error: $ORG exists but $SHARED/validator.pem is missing;"
+    if [ ! -s "$VALIDATOR_KEY" ]; then
+        log "error: $ORG exists but $VALIDATOR_KEY is missing;"
         log "       remove the volumes (docker compose down -v) and start over"
         exit 1
     fi
 else
     knife org create "$ORG" "$ORG_FULL_NAME" \
-        --filename "$SHARED/validator.pem" \
+        --filename "$VALIDATOR_KEY" \
         --config "$SHARED/knife-server.rb"
 fi
-chmod 0600 "$SHARED/validator.pem"
+chmod 0600 "$VALIDATOR_KEY"
 
 # Organization-level config for the remaining knife commands.
 cat >"$SHARED/knife.rb" <<EOF
@@ -178,6 +187,7 @@ workstation_user: $WS_USER
 workstation_password: $WS_PASSWORD
 signing_public_key: $SIGN_PUB
 ssh_private_key: $SSH_KEY
+org_validator_key: $VALIDATOR_KEY (unused; bootstrap is validatorless)
 node_login: root (key only)
 EOF
 
