@@ -49,8 +49,10 @@ bootstrap-node
 ```
 
 That runs `knife bootstrap node --node-name node -U root
---ssh-identity-file /root/work/.chef/workstation.key --yes`. Extra arguments
-are passed through, for example `bootstrap-node -VV`.
+--ssh-identity-file /root/work/.chef/workstation.key --bootstrap-url
+https://cinc-mirror.github.io/install.sh --yes`. Extra arguments are passed
+through, for example `bootstrap-node -VV`. Override the install script with
+`CINC_INSTALL_URL`.
 
 On Cinc Workstation 26.4.0 it fails:
 
@@ -141,5 +143,8 @@ Removes server data, key pair and agent identity.
 - Agent signing needs RSA (3072-bit, `rsa-sha2-256`).
 - The key pair persists across runs; the agent imports it at container start.
 - Node root login is key-only; password auth is disabled.
-- `seed` and `workstation` install Cinc Workstation with
-  `https://cinc-mirror.github.io/install.sh` (GHCR mirror, upstream fallback).
+- `seed` and `workstation` install Cinc Workstation, and `bootstrap-node`
+  installs Cinc Client on the node, through
+  `https://cinc-mirror.github.io/install.sh`. The script still resolves the
+  version metadata from omnitruck; the package bytes come from
+  `ghcr.io/rmoriz/cinc-mirror`, with the upstream URL as fallback.

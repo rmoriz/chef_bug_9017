@@ -5,12 +5,18 @@
 # Thin wrapper around the reproduction command: node name, root login and the
 # staged SSH key are fixed; extra arguments go to knife bootstrap.
 #
+# The Cinc Client install on the node uses the mirror script instead of the
+# upstream omnitruck script. Override with CINC_INSTALL_URL.
+#
 # Usage:
 #   bootstrap-node [-VV]
 set -euo pipefail
+
+BOOTSTRAP_URL="${CINC_INSTALL_URL:-https://cinc-mirror.github.io/install.sh}"
 
 exec knife bootstrap node \
     --node-name node \
     -U root \
     --ssh-identity-file /root/work/.chef/workstation.key \
+    --bootstrap-url "$BOOTSTRAP_URL" \
     --yes "$@"
