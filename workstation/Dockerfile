@@ -11,7 +11,10 @@ ARG BASE_IMAGE=debian:trixie
 FROM ${BASE_IMAGE}
 
 ARG CINC_WORKSTATION_VERSION=26.4.0
-ARG CINC_WORKSTATION_URL=https://downloads.cinc.sh/files/stable/cinc-workstation
+# Mirror installer: resolves the release metadata upstream, then fetches the
+# package blob from ghcr.io/rmoriz/cinc-mirror. Falls back to the upstream URL
+# if the mirror cannot serve it.
+ARG CINC_INSTALL_URL=https://cinc-mirror.github.io/install.sh
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -31,13 +34,15 @@ RUN apt-get update \
         /root/work \
         /root/work/.chef
 
-# Pick the Debian architecture package (amd64 or arm64).
+# Install the pinned Cinc Workstation release through the Cinc mirror script.
 RUN set -eux; \
-    arch="$(dpkg --print-architecture)"; \
-    url="${CINC_WORKSTATION_URL}/${CINC_WORKSTATION_VERSION}/debian/13/cinc-workstation_${CINC_WORKSTATION_VERSION}-1_${arch}.deb"; \
-    curl -fsSL "$url" -o /tmp/cinc-workstation.deb; \
-    dpkg -i /tmp/cinc-workstation.deb; \
-    rm -f /tmp/cinc-workstation.deb; \
+    export DEBIAN_FRONTEND=noninteractive; \
+    curl -fsSL "$CINC_INSTALL_URL" -o /tmp/cinc-install.sh; \
+    bash /tmp/cinc-install.sh \
+        -P cinc-workstation \
+        -c stable \
+        -v "$CINC_WORKSTATION_VERSION"; \
+    rm -f /tmp/cinc-install.sh; \
     knife --version
 
 COPY workstation-prepare.sh /usr/local/bin/workstation-prepare

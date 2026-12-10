@@ -134,6 +134,13 @@ verifies the setup with `knife node list`.
 
 - **Pinned server.** The image is `0.9`, not `latest`, so a reproduction run
   stays comparable. Override `MW_IMAGE` to test another build or digest.
+- **Workstation install source.** The workstation image installs the pinned
+  Cinc Workstation `26.4.0` through
+  [cinc-mirror.github.io/install.sh](https://cinc-mirror.github.io/install.sh)
+  (`-P cinc-workstation -c stable -v 26.4.0`). The script resolves the release
+  metadata upstream and fetches the package blob from
+  `ghcr.io/rmoriz/cinc-mirror`, falling back to the upstream URL if the mirror
+  cannot serve it.
 - **Listener address.** `microwave/microwave.toml` binds to `microwave:8000`,
   not `0.0.0.0:8000`. microwave-server builds the presigned `/bookshelf` URLs
   from `server.bind`, so binding to `0.0.0.0` would hand knife and the node
