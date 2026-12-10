@@ -55,18 +55,35 @@ for the full trace.
 
 ## Apply the fix
 
+- Issue: [chef/chef#9017](https://github.com/chef/chef/issues/9017)
+- PR: [chef/chef#16585](https://github.com/chef/chef/pull/16585)
+- Patch: <https://github.com/chef/chef/pull/16585.patch>
+
 Inside the workstation:
 
 ```sh
 apply-chef-patch
 ```
 
-Pulls and applies [chef/chef#16585](https://github.com/chef/chef/pull/16585) to
-the installed Chef gem. Spec hunks are skipped (the omnibus package ships no
-test suite). Pass a PR number to apply a different patch.
+What the command does:
 
-Rerun the bootstrap afterwards. It completes, and `knife node list` shows
-`node`.
+1. downloads the PR's `.patch` URL with `curl`;
+2. locates the installed Chef gem with the embedded Ruby (`gem_dir`);
+3. runs `git apply -p1 --exclude='spec/*'` in that directory, so the source
+   change is applied in place and the spec hunks are skipped (the omnibus
+   package ships no test suite).
+
+It patches only this container's gem. Recreating the workstation restores the
+unpatched package. A second run reports `chef/chef#16585 is already applied`.
+Pass a number to apply another PR: `apply-chef-patch 16600`.
+
+Rerun the bootstrap:
+
+```sh
+knife bootstrap node --node-name node -U root \
+  --ssh-identity-file /root/work/.chef/workstation.key --yes
+knife node list          # node
+```
 
 ## Retry after a failed bootstrap
 
