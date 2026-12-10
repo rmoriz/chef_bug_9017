@@ -53,6 +53,21 @@ on, so it asks the agent to sign with a key the agent does not hold. Same
 failure as [chef/chef#9017](https://github.com/chef/chef/issues/9017). Add `-VV`
 for the full trace.
 
+## Apply the fix
+
+Inside the workstation:
+
+```sh
+apply-chef-patch
+```
+
+Pulls and applies [chef/chef#16585](https://github.com/chef/chef/pull/16585) to
+the installed Chef gem. Spec hunks are skipped (the omnibus package ships no
+test suite). Pass a PR number to apply a different patch.
+
+Rerun the bootstrap afterwards. It completes, and `knife node list` shows
+`node`.
+
 ## Retry after a failed bootstrap
 
 ```sh

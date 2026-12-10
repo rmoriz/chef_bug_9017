@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+#
+# Pull a chef/chef pull request patch and apply it to the installed Chef gem.
+#
+# The omnibus package strips the test suite, so spec/* hunks are skipped.
+# Defaults to chef/chef#16585 ("Sign locally when ssh_agent_signing is enabled
+# but a private key is available").
+#
+# Usage:
+#   apply-chef-patch [PR_NUMBER]
+set -euo pipefail
+
+PR="${1:-16585}"
+RUBY=/opt/cinc-workstation/embedded/bin/ruby
+
+gem_dir="$("$RUBY" -e 'print Gem::Specification.find_by_name("chef").gem_dir')"
+if [ ! -d "$gem_dir" ]; then
+    echo "apply-chef-patch: error: chef gem not found" >&2
+    exit 1
+fi
+
+patch_file="$(mktemp)"
+trap 'rm -f "$patch_file"' EXIT
+
+url="https://github.com/chef/chef/pull/${PR}.patch"
+echo "apply-chef-patch: fetching $url"
+curl -fsSL "$url" -o "$patch_file"
+
+cd "$gem_dir"
+apply=(git apply -p1 --exclude='spec/*')
+
+if "${apply[@]}" --check "$patch_file" 2>/dev/null; then
+    "${apply[@]}" "$patch_file"
+    echo "apply-chef-patch: applied chef/chef#$PR to $gem_dir"
+elif "${apply[@]}" --check -R "$patch_file" 2>/dev/null; then
+    echo "apply-chef-patch: chef/chef#$PR is already applied"
+else
+    echo "apply-chef-patch: error: the patch does not apply to $gem_dir" >&2
+    echo "apply-chef-patch: the installed chef gem does not match the PR base" >&2
+    exit 1
+fi

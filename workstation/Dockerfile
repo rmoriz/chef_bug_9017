@@ -47,8 +47,10 @@ RUN set -eux; \
 
 COPY workstation-prepare.sh /usr/local/bin/workstation-prepare
 COPY entrypoint.sh /usr/local/bin/workstation-entrypoint
+COPY apply-chef-patch /usr/local/bin/apply-chef-patch
 RUN chmod 0755 /usr/local/bin/workstation-prepare \
-              /usr/local/bin/workstation-entrypoint
+              /usr/local/bin/workstation-entrypoint \
+              /usr/local/bin/apply-chef-patch
 
 # Every exec session starts here.
 WORKDIR /root/work
