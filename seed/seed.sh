@@ -7,7 +7,8 @@
 #   4. create the workstation user with the public half as its Chef key
 #   5. remove node/client leftovers from an earlier bootstrap attempt
 #   6. install the public half as root's authorized key on the node
-#   7. write the knife config the workstation stages at boot
+#   7. learn the node's SSH host key for the workstation
+#   8. write the knife config the workstation stages at boot
 #
 # The private key stays on the shared volume; the workstation imports it into
 # its ssh-agent and never needs knife to read a private Chef key.
@@ -164,7 +165,25 @@ done
 # /etc/ssh/authorized_keys.d/%u; the node logs in as root.
 install -m 0644 "$SSH_PUB" "$NODE_SSH/root"
 
-# ---- 7. Workstation knife config ------------------------------------------
+# ---- 7. Learn the node's SSH host key -------------------------------------
+# The node starts alongside the seed, so retry until sshd answers. The
+# workstation stages this file as /root/.ssh/known_hosts, which keeps `ssh
+# node …` and knife's host key check from prompting.
+KNOWN_HOSTS="$SHARED/known_hosts"
+: >"$KNOWN_HOSTS"
+for _ in $(seq 1 45); do
+    if ssh-keyscan -T 3 -t ed25519,ecdsa,rsa node 2>/dev/null >"$KNOWN_HOSTS" &&
+        [ -s "$KNOWN_HOSTS" ]; then
+        break
+    fi
+    sleep 2
+done
+if [ ! -s "$KNOWN_HOSTS" ]; then
+    log "warning: could not learn the node SSH host key; ssh will prompt"
+fi
+chmod 0644 "$KNOWN_HOSTS"
+
+# ---- 8. Workstation knife config ------------------------------------------
 # The workstation copies this file, rewrites client_key to its staged copy and
 # appends chef_repo_path. The key file is the *public* half: ssh-agent does the
 # signing. authentication_protocol_version 1.3 is implied by ssh_agent_signing
@@ -188,6 +207,7 @@ workstation_password: $WS_PASSWORD
 signing_public_key: $SIGN_PUB
 ssh_private_key: $SSH_KEY
 org_validator_key: $VALIDATOR_KEY (unused; bootstrap is validatorless)
+node_known_hosts: $KNOWN_HOSTS
 node_login: root (key only)
 EOF
 

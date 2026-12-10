@@ -106,9 +106,9 @@ services:
       context: ./node
       args:
         BASE_IMAGE: ${DEBIAN_IMAGE:-debian:trixie}
-    depends_on:
-      seed:
-        condition: service_completed_successfully
+    # No depends_on: the node starts alongside the seed so the seed can learn
+    # its SSH host key. sshd reads the authorized_keys file the seed installs
+    # per login, so it does not need the file at boot.
     # Plain-text unit output on the console instead of ANSI escapes.
     environment:
       SYSTEMD_COLORS: "0"

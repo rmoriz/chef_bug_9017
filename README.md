@@ -97,7 +97,11 @@ Rerun the bootstrap:
 ```sh
 bootstrap-node
 knife node list          # node
+ssh node ls /etc/cinc
 ```
+
+The seed records the node's SSH host key, so `ssh node …` verifies without a
+prompt.
 
 ## Retry after a failed bootstrap
 

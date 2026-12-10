@@ -41,6 +41,13 @@ sed -i "s|client_key \"$SHARED_PUB\"|client_key \"$CHEF_DIR/workstation.pem\"|" 
 # workspace, which is where the shell starts.
 printf '%s\n' 'chef_repo_path "/root/work"' >>"$CHEF_DIR/knife.rb"
 
+# Trust the node's host key up front; the seed learned it while scanning.
+install -d -m 0700 /root/.ssh
+if [ -s "$SHARED/known_hosts" ]; then
+    cp "$SHARED/known_hosts" /root/.ssh/known_hosts
+    chmod 0644 /root/.ssh/known_hosts
+fi
+
 if [ -z "${SSH_AUTH_SOCK:-}" ]; then
     echo "workstation: error: SSH_AUTH_SOCK is not set" >&2
     exit 1
