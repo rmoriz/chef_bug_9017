@@ -1,9 +1,7 @@
-# Seed image: knife + Berkshelf from the Cinc Workstation package, used to
-# download cookbooks from Supermarket, upload them to microwave-server, and
-# create the role.
-#
-# The omnibus package carries its own Ruby, knife, and Berkshelf, so the image
-# needs no distro Ruby and no gem installs.
+# Seed image: knife from the Cinc Workstation package plus ssh-keygen. It
+# creates the organization, the user the workstation authenticates as, and the
+# SSH key pair that is used both for Chef request signing and for logging into
+# the test node.
 ARG BASE_IMAGE=debian:trixie
 FROM ${BASE_IMAGE}
 
@@ -15,6 +13,7 @@ RUN apt-get update \
         ca-certificates \
         curl \
         git \
+        openssh-client \
     && rm -rf /var/lib/apt/lists/*
 
 # Pick the Debian architecture package (amd64 or arm64).
@@ -24,14 +23,10 @@ RUN set -eux; \
     curl -fsSL "$url" -o /tmp/cinc-workstation.deb; \
     dpkg -i /tmp/cinc-workstation.deb; \
     rm -f /tmp/cinc-workstation.deb; \
-    knife --version; \
-    berks --version
+    knife --version
 
 WORKDIR /seed
 COPY seed.sh /seed/seed.sh
-# Local wrapper cookbook for the resource-only nginx cookbook. Uploaded next to
-# the Supermarket cookbooks and referenced by the role's run_list.
-COPY site-cookbooks /seed/site-cookbooks
 RUN chmod 0755 /seed/seed.sh
 
 ENTRYPOINT ["/seed/seed.sh"]

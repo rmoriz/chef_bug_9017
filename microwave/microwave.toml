@@ -1,7 +1,7 @@
 [server]
 # Bind to the Compose service name, not 0.0.0.0. microwave-server builds the
-# presigned /bookshelf URLs from this value, so the seed container and the
-# Chef nodes must be able to reach it by this name.
+# presigned /bookshelf URLs from this value, so the seed container and any
+# bootstrapped node must be able to reach it by this name.
 bind = "microwave:8000"
 
 [paths]
@@ -20,23 +20,3 @@ backend = "local"
 size = 3
 workers = 1
 warm_up = true
-
-[mcp]
-enabled = true
-# Requests from inside the Compose network carry this Host header. Without the
-# entry the MCP transport rejects them with 403.
-allowed_hosts = ["microwave:8000"]
-
-[mcp.organizations.e2e]
-token = "e2e-mcp-token"
-principal = "pivotal"
-writes = true
-
-[data_collector]
-# Keep run reports so the MCP run tools have data to return.
-store = "local"
-
-[auth]
-# The console signs web impersonation with its own keypair instead of
-# pivotal.pem. Created on first start in the data directory.
-webui_key = true

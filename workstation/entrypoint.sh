@@ -1,15 +1,22 @@
 #!/bin/sh
 #
-# Boot the workstation: stage the knife config, warm the MCP client, then sleep
-# so `docker compose exec` and `./shell` have a container to attach to.
+# Boot the workstation: start ssh-agent, stage the credentials and import the
+# signing key, then sleep so `docker compose exec` and `./shell` have a
+# container to attach to.
 #
-# This image has no init system. systemd only ever ran the prepare script and
-# kept the container alive, which `docker compose stop` does not need: the
-# default SIGTERM ends `sleep` cleanly.
-set -u
+# The agent uses a fixed socket path (SSH_AUTH_SOCK in the image), so every
+# later exec session reaches the same agent. Nothing here needs an init system:
+# SIGTERM ends `sleep` and the agent exits with the container.
+set -eu
 
-# The seed and the API can come up after this container does, so retry like the
-# old unit's Restart=on-failure did. The script itself is idempotent.
+# Start the agent on the fixed socket path from the image. It forks into the
+# background and stays reachable for every exec session in this container.
+rm -f "$SSH_AUTH_SOCK"
+ssh-agent -a "$SSH_AUTH_SOCK" >/dev/null
+
+# The seed and the API can come up after this container does, so retry until
+# the credentials are staged and the key is loaded. The prepare script is
+# idempotent.
 until /usr/local/bin/workstation-prepare; do
     echo "workstation: prepare failed, retrying in 5s" >&2
     sleep 5

@@ -7,8 +7,8 @@
 #
 #   ./shell
 #
-# It starts bash in /root/work with the knife config and the MCP settings the
-# prepare unit staged, so `knife` and `opencode` work without prefixes.
+# It starts bash in /root/work with the knife config and ssh-agent socket the
+# prepare step staged, so `knife` signs with the agent without prefixes.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
