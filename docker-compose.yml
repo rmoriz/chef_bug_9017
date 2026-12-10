@@ -1,9 +1,9 @@
-# Minimal Microwave Server stack for reproducing the ssh_agent_signing bug.
+# Minimal Chef stack for reproducing the ssh_agent_signing bug.
 #
 #   docker compose up -d --build
 #
 # Services:
-#   microwave   - ghcr.io/rmoriz/microwave-server:0.9
+#   chef-server - microwave-server 0.9, the Chef server implementation
 #   seed        - one-shot: creates the org, the workstation user and its SSH
 #                 key, and hands both to the workstation
 #   workstation - Cinc Workstation with a running ssh-agent; knife signs its
@@ -15,11 +15,11 @@
 # The listener binds to its Compose DNS name instead of 0.0.0.0 so the
 # presigned /bookshelf URLs it hands out are reachable from the other
 # containers.
-name: microwave-ssh-agent
+name: chef-9017
 
 services:
-  microwave:
-    image: ${MW_IMAGE:-ghcr.io/rmoriz/microwave-server:0.9}
+  chef-server:
+    image: ${CHEF_SERVER_IMAGE:-ghcr.io/rmoriz/microwave-server:0.9}
     command:
       [
         "microwave-ctl",
@@ -33,16 +33,16 @@ services:
       MW_CONFIG: /etc/microwave/microwave.toml
       # The healthcheck runs inside this container and must use the same
       # name the listener is bound to.
-      MW_HEALTHCHECK_HOST: microwave
+      MW_HEALTHCHECK_HOST: chef-server
       MW_HTTP_PORT: "8000"
       RUST_LOG: ${RUST_LOG:-info}
     volumes:
-      - microwave-data:/var/lib/microwave
-      - ./microwave/microwave.toml:/etc/microwave/microwave.toml:ro
+      - chef-server-data:/var/lib/microwave
+      - ./server/microwave.toml:/etc/microwave/microwave.toml:ro
     ports:
-      - "127.0.0.1:${MW_E2E_PORT:-18080}:8000"
+      - "127.0.0.1:${CHEF_SERVER_PORT:-18080}:8000"
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://microwave:8000/_status >/dev/null"]
+      test: ["CMD-SHELL", "curl -fsS http://chef-server:8000/_status >/dev/null"]
       interval: 3s
       timeout: 3s
       retries: 40
@@ -52,22 +52,22 @@ services:
     build:
       context: ./seed
     depends_on:
-      microwave:
+      chef-server:
         condition: service_healthy
     environment:
-      MW_SERVER_URL: http://microwave:8000
-      MW_ORG: ${MW_ORG:-e2e}
-      MW_ORG_FULL_NAME: ${MW_ORG_FULL_NAME:-Microwave E2E}
+      CHEF_SERVER_URL: http://chef-server:8000
+      CHEF_ORG: ${CHEF_ORG:-e2e}
+      CHEF_ORG_FULL_NAME: ${CHEF_ORG_FULL_NAME:-Chef E2E}
       # User the workstation authenticates as. Fixture credentials, not
       # production.
-      MW_USER: ${MW_USER:-workstation}
-      MW_USER_PASSWORD: ${MW_USER_PASSWORD:-workstation-password}
-      MW_USER_EMAIL: ${MW_USER_EMAIL:-}
+      CHEF_USER: ${CHEF_USER:-workstation}
+      CHEF_USER_PASSWORD: ${CHEF_USER_PASSWORD:-workstation-password}
+      CHEF_USER_EMAIL: ${CHEF_USER_EMAIL:-}
       # Node/client the seed resets before the next bootstrap attempt.
       NODE_NAME: ${NODE_NAME:-node}
     volumes:
       # Read the bootstrap superuser key the server writes on first start.
-      - microwave-data:/mw-data:ro
+      - chef-server-data:/server-data:ro
       # Hand the workstation its knife config, the public half of the signing
       # key, and the private key it imports into ssh-agent.
       - chef-shared:/shared
@@ -78,7 +78,7 @@ services:
   workstation:
     build:
       context: ./workstation
-    image: ${MW_WORKSTATION_IMAGE:-microwave-workstation:e2e}
+    image: ${WORKSTATION_IMAGE:-chef-workstation:e2e}
     depends_on:
       seed:
         condition: service_completed_successfully
@@ -130,6 +130,6 @@ services:
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
 
 volumes:
-  microwave-data:
+  chef-server-data:
   chef-shared:
   node-ssh:

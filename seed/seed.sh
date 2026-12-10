@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Seed microwave-server for the ssh_agent_signing stack:
+# Seed the Chef server (microwave-server) for the ssh_agent_signing stack:
 #   1. wait for the server and its bootstrap superuser key
 #   2. create (or reuse) the organization
 #   3. generate the workstation's SSH key pair, once, on the shared volume
@@ -13,21 +13,21 @@
 # its ssh-agent and never needs knife to read a private Chef key.
 set -euo pipefail
 
-SERVER="${MW_SERVER_URL:-http://microwave:8000}"
-ORG="${MW_ORG:-e2e}"
-ORG_FULL_NAME="${MW_ORG_FULL_NAME:-Microwave E2E}"
+SERVER="${CHEF_SERVER_URL:-http://chef-server:8000}"
+ORG="${CHEF_ORG:-e2e}"
+ORG_FULL_NAME="${CHEF_ORG_FULL_NAME:-Chef E2E}"
 
 # User the workstation signs as. Fixture credentials, not production.
-WS_USER="${MW_USER:-workstation}"
-WS_PASSWORD="${MW_USER_PASSWORD:-workstation-password}"
-WS_EMAIL="${MW_USER_EMAIL:-${WS_USER}@example.com}"
+WS_USER="${CHEF_USER:-workstation}"
+WS_PASSWORD="${CHEF_USER_PASSWORD:-workstation-password}"
+WS_EMAIL="${CHEF_USER_EMAIL:-${WS_USER}@example.com}"
 
 # Client name the node registers as. The seed removes leftovers from a failed
 # bootstrap so the next attempt starts clean.
 NODE_NAME="${NODE_NAME:-node}"
 
 SHARED=/shared
-DATA=/mw-data
+DATA=/server-data
 NODE_SSH=/node-ssh
 # The organization validator is not used by this stack: bootstrap is
 # validatorless. Keep its key under a name that says so.
@@ -40,7 +40,7 @@ log() { printf 'seed: %s\n' "$*" >&2; }
 
 mkdir -p "$SHARED" "$NODE_SSH"
 
-# ---- 1. Wait for microwave -------------------------------------------------
+# ---- 1. Wait for the Chef server -------------------------------------------
 log "waiting for $SERVER/_status and $DATA/pivotal.pem"
 for _ in $(seq 1 150); do
     if curl -fsS "$SERVER/_status" >/dev/null 2>&1 && [ -s "$DATA/pivotal.pem" ]; then
@@ -49,7 +49,7 @@ for _ in $(seq 1 150); do
     sleep 2
 done
 if ! curl -fsS "$SERVER/_status" >/dev/null 2>&1; then
-    log "error: microwave did not become ready"
+    log "error: chef-server did not become ready"
     exit 1
 fi
 if [ ! -s "$DATA/pivotal.pem" ]; then
@@ -116,7 +116,7 @@ if [ ! -s "$SSH_KEY" ]; then
     rm -f "$SSH_KEY" "$SSH_PUB" "$SIGN_PUB"
     # ssh-agent signing requires RSA; the same key is used for SSH login.
     ssh-keygen -q -t rsa -b 3072 -m PEM -N '' \
-        -C "$WS_USER microwave-e2e" \
+        -C "$WS_USER chef-9017" \
         -f "$SSH_KEY"
 fi
 if [ ! -s "$SSH_PUB" ]; then
