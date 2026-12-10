@@ -12,6 +12,13 @@ Reproduces the `knife bootstrap` failure with `ssh_agent_signing`.
 One key pair: the agent signs Chef requests, and the node allows root SSH with
 the same key.
 
+## Assumptions
+
+- `ssh_agent_signing` is currently mainly used by workstation/knife users; this
+  stack exercises that path.
+- Using `ssh_agent_signing` on the node is out of scope. The node converges
+  with the client key that `knife bootstrap` generates for it.
+
 ## Start
 
 ```sh
